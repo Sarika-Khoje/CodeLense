@@ -1,0 +1,29 @@
+# Web framework
+fastapi==0.141.1
+uvicorn[standard]==0.52.1
+python-multipart==0.0.32
+python-dotenv==1.2.2
+
+# AST-based code chunking
+# NOTE: tree-sitter must stay pinned below 0.22 — newer versions changed the
+# Language() binding API in a way that breaks tree-sitter-languages' prebuilt
+# grammars (raises "TypeError: __init__() takes exactly 1 argument").
+tree-sitter==0.21.3
+tree-sitter-languages==1.10.2
+
+# Embeddings (free, local, no torch — ONNX-based)
+fastembed==0.8.0
+
+# Vector database
+chromadb==1.5.9
+
+# GitHub repo import (download a repo's zipball, look up its default branch)
+requests
+
+# LLM for grounded chat answers (free tier) — Groq
+groq
+
+# Groq's API is also OpenAI-compatible; the openai SDK is used directly by
+# eval/answer_quality_eval.py's judge call (kept independent of chat.py's
+# own client so the eval still works regardless of how chat.py calls Groq).
+openai

@@ -1,0 +1,19 @@
+# Environment variables
+backend/.env
+.env.local
+.env.*.local
+
+# Python
+backend/__pycache__/
+backend/**/__pycache__/
+venv/
+.venv/
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+
+# Vector store / DB
+vector_db/
+backend/chroma_db/
+backend/*.sqlite3

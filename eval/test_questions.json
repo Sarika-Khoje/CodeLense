@@ -1,0 +1,142 @@
+[
+  {
+    "id": "q1",
+    "question": "How does CodeLense prevent zip-slip attacks when extracting an uploaded project?",
+    "expected_file": "upload.py",
+    "expected_symbol": "_is_safe_path",
+    "reference_answer": "Every extracted member path is resolved and checked with .relative_to(base_dir) inside _is_safe_path(); if a zip entry would resolve outside the target project directory, it's skipped instead of written to disk."
+  },
+  {
+    "id": "q2",
+    "question": "What happens if someone uploads a file that isn't a valid zip?",
+    "expected_file": "upload.py",
+    "expected_symbol": "save_and_extract",
+    "reference_answer": "zipfile.BadZipFile is caught in save_and_extract, the partially-created project directory and zip are cleaned up, and a 400 HTTPException with 'Uploaded file is not a valid ZIP.' is raised."
+  },
+  {
+    "id": "q3",
+    "question": "How large can an uploaded zip file be before the backend rejects it?",
+    "expected_file": "upload.py",
+    "expected_symbol": "save_and_extract",
+    "reference_answer": "MAX_UPLOAD_SIZE_MB (from config.py) caps it; save_and_extract streams the upload in 1MB chunks and raises a 413 HTTPException once the running total exceeds that limit."
+  },
+  {
+    "id": "q4",
+    "question": "Which folders are skipped when walking an extracted project for source files?",
+    "expected_file": "upload.py",
+    "expected_symbol": "list_source_files",
+    "reference_answer": "list_source_files skips any path containing a directory name in IGNORED_DIRS (e.g. node_modules, .git, venv, __pycache__, build, dist), as defined in config.py."
+  },
+  {
+    "id": "q5",
+    "question": "How does the AST chunker decide where to split a Python file into chunks?",
+    "expected_file": "chunker.py",
+    "expected_symbol": "_walk",
+    "reference_answer": "_walk recursively walks the tree-sitter AST and creates a chunk whenever it hits a node whose type is in CHUNK_NODE_TYPES for that language -- for Python, that's function_definition and class_definition."
+  },
+  {
+    "id": "q6",
+    "question": "What happens if a source file has no functions or classes at all?",
+    "expected_file": "chunker.py",
+    "expected_symbol": "chunk_file",
+    "reference_answer": "chunk_file falls back to treating the whole file as a single chunk (start_line=1 to the last line) so nothing is silently dropped from the index."
+  },
+  {
+    "id": "q7",
+    "question": "Does chunking a class also produce separate chunks for each of its methods?",
+    "expected_file": "chunker.py",
+    "expected_symbol": "_walk",
+    "reference_answer": "Yes by default -- when _walk hits a class node it recurses into the class body so each method becomes its own chunk too, unless split_methods=False is passed, which keeps the whole class as one chunk."
+  },
+  {
+    "id": "q8",
+    "question": "How is a CodeChunk's unique chunk_id constructed?",
+    "expected_file": "chunker.py",
+    "expected_symbol": "__post_init__",
+    "reference_answer": "In CodeChunk.__post_init__, if chunk_id wasn't explicitly set it defaults to f\"{file_path}:{start_line}-{end_line}\"."
+  },
+  {
+    "id": "q9",
+    "question": "What embedding model does CodeLense use for indexing code, and why that one?",
+    "expected_file": "embeddings.py",
+    "expected_symbol": null,
+    "reference_answer": "It uses fastembed (an ONNX-based local model, EMBEDDING_MODEL_NAME in config.py) instead of an API embedding model or sentence-transformers, because it's free, has no network dependency at query time, and is lighter than sentence-transformers since it doesn't depend on torch."
+  },
+  {
+    "id": "q10",
+    "question": "How are one project's embeddings kept isolated from another project's in the vector store?",
+    "expected_file": "embeddings.py",
+    "expected_symbol": "_collection_name",
+    "reference_answer": "Each project gets its own Chroma collection, named via _collection_name() as f\"proj_{project_id}\", so retrieval never crosses between projects."
+  },
+  {
+    "id": "q11",
+    "question": "What happens to a project's existing index if you re-upload the same project?",
+    "expected_file": "embeddings.py",
+    "expected_symbol": "index_chunks",
+    "reference_answer": "index_chunks deletes any pre-existing Chroma collection for that project_id before creating a fresh one and adding the new chunks, so re-uploading fully re-indexes rather than appending duplicates."
+  },
+  {
+    "id": "q12",
+    "question": "How does the backend retrieve relevant code chunks for a question?",
+    "expected_file": "embeddings.py",
+    "expected_symbol": "retrieve",
+    "reference_answer": "retrieve() embeds the question with the same embedding model used at indexing time, then queries that project's Chroma collection for the top_k nearest chunks by vector distance, returning each with its code and metadata."
+  },
+  {
+    "id": "q13",
+    "question": "What is the LLM told to do if the retrieved code chunks don't contain the answer?",
+    "expected_file": "chat.py",
+    "expected_symbol": "SYSTEM_PROMPT",
+    "reference_answer": "The system prompt explicitly instructs it to say so plainly instead of guessing, e.g. \"The retrieved code doesn't show how X is handled\", rather than answering from outside knowledge."
+  },
+  {
+    "id": "q14",
+    "question": "How are file and line citations built into the context sent to the LLM?",
+    "expected_file": "chat.py",
+    "expected_symbol": "_build_context",
+    "reference_answer": "_build_context formats each retrieved chunk as a header with the file path, line range, and function/class name, followed by a fenced code block, so the LLM sees exactly where each chunk came from."
+  },
+  {
+    "id": "q15",
+    "question": "What does /chat return if you send a project_id that was never uploaded?",
+    "expected_file": "main.py",
+    "expected_symbol": "chat",
+    "reference_answer": "The chat route checks project_has_index(project_id) first and raises a 404 HTTPException ('No indexed project found...') if it's false, before ever calling the LLM."
+  },
+  {
+    "id": "q16",
+    "question": "Why doesn't a backend error during /chat show up as a bare 'Failed to fetch' in the frontend?",
+    "expected_file": "main.py",
+    "expected_symbol": "_internal_error_response",
+    "reference_answer": "Unexpected exceptions are caught inside the route with try/except and turned into a JSONResponse via _internal_error_response, which is a normal return value and so still passes through CORSMiddleware -- unlike a bare unhandled exception, whose 500 response Starlette generates outside the CORS layer, causing the browser to block it silently."
+  },
+  {
+    "id": "q17",
+    "question": "What CORS policy does the backend use?",
+    "expected_file": "main.py",
+    "expected_symbol": null,
+    "reference_answer": "CORSMiddleware is configured wide open for local dev: allow_origins, allow_methods, and allow_headers are all set to \"*\"."
+  },
+  {
+    "id": "q18",
+    "question": "How does the backend avoid filename collisions between two different uploads?",
+    "expected_file": "upload.py",
+    "expected_symbol": "save_and_extract",
+    "reference_answer": "Each upload gets a fresh uuid4-based project_id generated in save_and_extract, used for its directory name -- the original filename is never used as a path, so two uploads named the same thing never collide."
+  },
+  {
+    "id": "q19",
+    "question": "What is TOP_K and where does it get used?",
+    "expected_file": "embeddings.py",
+    "expected_symbol": "retrieve",
+    "reference_answer": "TOP_K (defined in config.py) is the default number of chunks to retrieve per question; it's used as the default top_k argument in embeddings.retrieve()."
+  },
+  {
+    "id": "q20",
+    "question": "Which file extensions can CodeLense currently chunk and index?",
+    "expected_file": "config.py",
+    "expected_symbol": null,
+    "reference_answer": "SUPPORTED_LANGUAGES in config.py maps .py to python, .js/.jsx to javascript, and .ts/.tsx to typescript/tsx -- any other extension is skipped by the chunker."
+  }
+]
