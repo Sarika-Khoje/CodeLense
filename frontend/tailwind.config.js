@@ -1,3 +1,4 @@
+
 /** @type {import('tailwindcss').Config} */
 import typography from "@tailwindcss/typography";
 
@@ -20,6 +21,7 @@ export default {
         // Dark-mode counterparts (referenced via dark: variants in
         // components rather than swapped at the token level, so both
         // palettes stay explicit and easy to audit).
+
         "paper-dark": "#14161C",
         "panel-dark": "#1B1E27",
         "ink-dark": "#E7E8EC",
@@ -36,3 +38,10 @@ export default {
   },
   plugins: [typography],
 };
+
+
+
+
+
+
+//npx tailwindcss init -p
