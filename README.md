@@ -1,0 +1,1 @@
+An AI-powered tool that lets developers upload a codebase (via ZIP or GitHub URL) and ask natural-language questions about it, returning answers with Groq-powered features for README generation, bug/security scanning, API endpoint extraction, architecture explanation, and unit test generation.
